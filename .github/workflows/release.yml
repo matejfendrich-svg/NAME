@@ -1,0 +1,44 @@
+name: Release
+
+# Při pushnutí tagu v*.*.* sestaví aplikaci a vytvoří GitHub Release s NAME-<verze>.zip.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Build NAME (Release, ad-hoc)
+        run: |
+          xcodebuild -project NAME.xcodeproj -scheme NAME -configuration Release \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual build
+      - name: Verify signature
+        run: codesign --verify --deep --strict build/DerivedData/Build/Products/Release/NAME.app
+      - name: Zip app
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          cd build/DerivedData/Build/Products/Release
+          ditto -c -k --keepParent NAME.app "../../../../NAME-${VERSION}.zip"
+      - name: Create GitHub Release
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          gh release create "$TAG" "NAME-${VERSION}.zip" \
+            --title "NAME ${TAG}" \
+            --notes "Instalace jedním příkazem z Terminálu:
+
+  curl -fsSL https://raw.githubusercontent.com/matejfendrich-svg/NAME/${TAG}/scripts/install.sh | bash
+
+Ad-hoc podepsaný build pro vlastní Mac. Pro distribuci ostatním notarizuj přes scripts/notarize.sh (Apple Developer ID)."

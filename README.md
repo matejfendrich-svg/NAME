@@ -29,7 +29,17 @@ Otevři `NAME.xcodeproj` v Xcode 15+ a spusť target **NAME** (⌘R).
 
 ## Instalace na MacBook
 
-### Varianta A — bez Xcode (nejrychlejší, použije hotový build z CI)
+### Jedním příkazem z Terminálu (doporučeno, vydáno jako Release v1.0.0)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/matejfendrich-svg/NAME/v1.0.0/scripts/install.sh | bash
+```
+
+Skript stáhne `NAME-1.0.0.zip` z [GitHub Releases](https://github.com/matejfendrich-svg/NAME/releases),
+odstraní karanténu, ověří podpis a nainstaluje `NAME.app` do `/Applications`.
+Jiná verze: `NAME_VERSION=v1.0.0 curl -fsSL ... | bash` (viz `scripts/install.sh`).
+
+### Varianta A — bez Xcode (hotový build z CI)
 
 Na MacBooku stačí nainstalovaný GitHub CLI (`brew install gh`, pak `gh auth login`):
 
