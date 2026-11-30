@@ -2,13 +2,13 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-/// Obrazovka 1: Timeline (§5).
+/// Obrazovka Timeline (§5) + zoom (posuvník) + seskupení dle barevné značky.
 struct TimelineView: View {
     @ObservedObject var vm: AppViewModel
     @Environment(\.theme) private var theme
     @State private var isFileDragOver = false
 
-    private let thumbnailHeight: CGFloat = 120
+    private var thumbnailHeight: CGFloat { 120 * vm.thumbnailScale }
 
     var body: some View {
         FileDropContainer(isTargeted: $isFileDragOver, onFiles: { urls in vm.add(urls: urls) }) {
@@ -39,6 +39,12 @@ struct TimelineView: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(theme.textPrimary)
             Spacer()
+            // Seskupení fotek podle barevné značky (čáry nad fotkou).
+            Button(L("timeline.groupByMark")) {
+                vm.groupByMark()
+            }
+            .buttonStyle(BorderedButtonStyle())
+            .disabled(vm.items.isEmpty)
             Button(L("timeline.sortExif")) {
                 Task { await vm.sortByExif() }
             }
@@ -48,6 +54,16 @@ struct TimelineView: View {
                 pickFiles()
             }
             .buttonStyle(BorderedButtonStyle())
+            // Libovolné zvětšení/zmenšení timeline a fotek.
+            HStack(spacing: 6) {
+                Image(systemName: "minus")
+                    .foregroundStyle(theme.textSecondary)
+                Slider(value: $vm.thumbnailScale, in: 0.5...2.5)
+                    .frame(width: 110)
+                Image(systemName: "plus")
+                    .foregroundStyle(theme.textSecondary)
+            }
+            .font(.system(size: 12))
         }
         .padding(.horizontal, 24)
         .padding(.top, 24)
@@ -83,6 +99,7 @@ struct TimelineView: View {
                     ThumbnailCard(
                         item: item,
                         index: index,
+                        height: thumbnailHeight,
                         isDragging: vm.draggingID == item.id,
                         onRemove: { vm.remove(id: item.id) },
                         onDragStart: { vm.draggingID = item.id },

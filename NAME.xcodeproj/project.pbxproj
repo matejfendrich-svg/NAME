@@ -32,6 +32,8 @@
 		F5A95D28A9E280B37223F7AD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3D949033C32B3D6AB07662DD /* Assets.xcassets */; };
 		B49E23921A666E4F349CC3EA /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 2CD767EF28BF37079B04E451 /* Localizable.strings */; };
 		545B90C2BC6348BE756EC3C6 /* NAME.app in Products */ = {isa = PBXBuildFile; fileRef = 73AC2CC04ACF607EA8E16DE3 /* NAME.app */; };
+		109ACBC7F1F7D32321F684ED /* MarkColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A035C01145E78B0005CC2254 /* MarkColor.swift */; };
+		7AA75DF9175EB4799F1A8F5F /* ImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E7146D44CFA7F977C307AA /* ImportView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -62,6 +64,8 @@
 		3D949033C32B3D6AB07662DD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2CD767EF28BF37079B04E451 /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = Resources/cs.lproj/Localizable.strings; sourceTree = "<group>"; };
 		73AC2CC04ACF607EA8E16DE3 /* NAME.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NAME.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A035C01145E78B0005CC2254 /* MarkColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/MarkColor.swift; sourceTree = "<group>"; };
+		B3E7146D44CFA7F977C307AA /* ImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/ImportView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -118,6 +122,8 @@
 				60B7F28F039B2C86B43749EA /* UTTypes.swift */,
 				B3C18C0CDD0B34539002BB6B /* Info.plist */,
 				5EB4ADA27709DC86F357C679 /* NAME.entitlements */,
+				A035C01145E78B0005CC2254 /* MarkColor.swift */,
+				B3E7146D44CFA7F977C307AA /* ImportView.swift */,
 				3D949033C32B3D6AB07662DD /* Assets.xcassets */,
 				1AD32EC21769E4454C7AE31D /* Localizable.strings */,
 			);
@@ -215,6 +221,8 @@
 				395AE42CD4E9B4E3DDF01A15 /* CompletionView.swift in Sources */,
 				89946CF29FF675E8364290EF /* Localization.swift in Sources */,
 				447FB447BF84B1A1BC791A75 /* UTTypes.swift in Sources */,
+				7AA75DF9175EB4799F1A8F5F /* ImportView.swift in Sources */,
+				109ACBC7F1F7D32321F684ED /* MarkColor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

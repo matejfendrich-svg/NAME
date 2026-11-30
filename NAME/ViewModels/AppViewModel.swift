@@ -2,8 +2,10 @@ import Foundation
 import AppKit
 import Combine
 import UniformTypeIdentifiers
+import CoreGraphics
 
 enum Screen: Hashable {
+    case importPhotos // „Import“ — první okno: import, výběr, značení, mřížka/plocha
     case timeline
     case export
 }
@@ -17,7 +19,7 @@ enum RenameMode: Hashable {
 /// Mutace @Published probíhají na hlavním vlákně (MainActor.run), čtení EXIF a přejmenování běží na pozadí.
 final class AppViewModel: ObservableObject {
     @Published var items: [PhotoItem] = [] { didSet { recomputeRows() } }
-    @Published var screen: Screen = .timeline
+    @Published var screen: Screen = .importPhotos
     @Published var config: NamingConfig { didSet { saveConfig(); recomputeRows() } }
     @Published var rows: [RenameRow] = []
     @Published var renameMode: RenameMode = .inPlace { didSet { recomputeRows() } }
@@ -28,6 +30,16 @@ final class AppViewModel: ObservableObject {
     @Published var notice: String?
     @Published var draggingID: UUID?
     @Published var dropTargetIndex: Int?
+
+    // MARK: - Nové: výběr, značky, nekonečná plocha, In/Out, zoom
+
+    /// Množina vybraných fotek na obrazovce Import (Cmd/klik, výběr více položek).
+    @Published var selection: Set<UUID> = []
+    /// In/Out body na stránce Export (ID položek); nil = bez omezení.
+    @Published var inPointID: UUID? { didSet { recomputeRows() } }
+    @Published var outPointID: UUID? { didSet { recomputeRows() } }
+    /// Libovolné zvětšení/zmenšení timeline a fotek (posuvník, 0.5–2.5×).
+    @Published var thumbnailScale: CGFloat = 1.0
 
     private(set) var lastRename: [(from: URL, to: URL)] = []
 
@@ -44,7 +56,7 @@ final class AppViewModel: ObservableObject {
 
     // MARK: - Vkládání souborů (§5.1)
 
-    /// Přidá soubory na konec timeline; duplicity (stejná cesta) se zahodí.
+    /// Přidá soubory na konec seznamu; duplicity (stejná cesta) se zahodí.
     func add(urls: [URL]) {
         var known = Set(items.map { $0.url.standardizedFileURL.path })
         for url in urls {
@@ -58,6 +70,43 @@ final class AppViewModel: ObservableObject {
 
     func remove(id: UUID) {
         items.removeAll { $0.id == id }
+        selection.remove(id)
+    }
+
+    // MARK: - Výběr a značení (obrazovka Import)
+
+    func toggleSelect(_ id: UUID) {
+        if selection.contains(id) {
+            selection.remove(id)
+        } else {
+            selection.insert(id)
+        }
+    }
+
+    func clearSelection() {
+        selection.removeAll()
+    }
+
+    func setMark(_ mark: MarkColor, for ids: Set<UUID>) {
+        for index in items.indices where ids.contains(items[index].id) {
+            items[index].mark = mark
+        }
+    }
+
+    /// Pozice fotky na nekonečné ploše; při prvním zobrazení automatická mřížka.
+    func canvasPosition(for item: PhotoItem, index: Int) -> CGPoint {
+        if let pos = item.canvasPos {
+            return pos
+        }
+        let columns = 8
+        let col = index % columns
+        let row = index / columns
+        return CGPoint(x: 40 + CGFloat(col) * 190, y: 40 + CGFloat(row) * 170)
+    }
+
+    func setCanvasPos(_ id: UUID, _ point: CGPoint) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        items[index].canvasPos = point
     }
 
     // MARK: - Řazení (§5.2)
@@ -67,6 +116,21 @@ final class AppViewModel: ObservableObject {
         let item = items.remove(at: from)
         let adjusted = destination > from ? destination - 1 : destination
         items.insert(item, at: min(max(adjusted, 0), items.count))
+        dropTargetIndex = nil
+        draggingID = nil
+    }
+
+    /// „Seskupit dle značky“ — stabilní seskupení fotek podle barevné čáry na Timeline.
+    /// (Rozhodnutí: seskupení se neděje automaticky při každém přepnutí, ale jen na tlačítko,
+    /// protože mění pořadí a tím i číslování.)
+    func groupByMark() {
+        let order = MarkColor.allCases
+        items = items.enumerated().sorted { lhs, rhs in
+            let lhsOrder = order.firstIndex(of: lhs.element.mark) ?? 0
+            let rhsOrder = order.firstIndex(of: rhs.element.mark) ?? 0
+            if lhsOrder != rhsOrder { return lhsOrder < rhsOrder }
+            return lhs.offset < rhs.offset
+        }.map { $0.element }
         dropTargetIndex = nil
         draggingID = nil
     }
@@ -93,10 +157,39 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    // MARK: - In/Out rozsah na Exportu
+
+    func toggleIn(_ id: UUID) {
+        inPointID = (inPointID == id) ? nil : id
+    }
+
+    func toggleOut(_ id: UUID) {
+        outPointID = (outPointID == id) ? nil : id
+    }
+
+    /// Aktuální In/Out rozsah (včetně krajů); bez značek = všechny položky.
+    var renameRange: (start: Int, end: Int)? {
+        guard !items.isEmpty else { return nil }
+        var start = 0
+        var end = items.count - 1
+        if let inID = inPointID, let index = items.firstIndex(where: { $0.id == inID }) {
+            start = index
+        }
+        if let outID = outPointID, let index = items.firstIndex(where: { $0.id == outID }) {
+            end = index
+        }
+        if start > end { swap(&start, &end) }
+        return (start, min(max(end, start), items.count - 1))
+    }
+
     // MARK: - Návrhy názvů a kolize (§6.2, §6.3, §9.4)
 
     private func recomputeRows() {
         let fileManager = FileManager.default
+        let range = renameRange
+        let inRangeIndices: Set<Int> = range.map { Set($0.start...$0.end) } ?? Set(items.indices)
+        // „Součástí operace“ jsou jen položky uvnitř In/Out rozsahu.
+        let ownPaths = Set(items.enumerated().compactMap { inRangeIndices.contains($0.offset) ? $0.element.url.standardizedFileURL.path : nil })
         var destCounts: [String: Int] = [:]
         var destPaths: [String] = []
         var names: [String] = []
@@ -109,27 +202,34 @@ final class AppViewModel: ObservableObject {
                 directory = item.url.deletingLastPathComponent()
             }
             let dest = directory.appendingPathComponent(name).standardizedFileURL.path
-            destCounts[dest, default: 0] += 1
+            if inRangeIndices.contains(index) {
+                destCounts[dest, default: 0] += 1
+            }
             destPaths.append(dest)
             names.append(name)
         }
-        let ownPaths = Set(items.map { $0.url.standardizedFileURL.path })
         rows = items.enumerated().map { index, item in
-            // Kolize: stejný cílový název vícekrát, nebo existující soubor mimo tuto operaci.
-            let collides = (destCounts[destPaths[index]] ?? 0) > 1
-                || (fileManager.fileExists(atPath: destPaths[index]) && !ownPaths.contains(destPaths[index]))
+            let inRange = inRangeIndices.contains(index)
+            // Kolize počítáme jen uvnitř rozsahu: stejný cílový název vícekrát,
+            // nebo existující soubor mimo tuto operaci.
+            let collides = inRange
+                && ((destCounts[destPaths[index]] ?? 0) > 1
+                    || (fileManager.fileExists(atPath: destPaths[index]) && !ownPaths.contains(destPaths[index])))
             return RenameRow(
                 id: item.id,
                 index: index,
                 currentName: item.fileName,
                 proposedName: names[index],
-                collides: collides
+                collides: collides,
+                inRange: inRange
             )
         }
     }
 
     var canRename: Bool {
-        guard !items.isEmpty, !isRenaming, config.isValid, !rows.contains(where: { $0.collides }) else { return false }
+        guard let range = renameRange, !isRenaming, config.isValid else { return false }
+        let inRangeRows = rows.filter { $0.inRange }
+        guard !inRangeRows.isEmpty, !inRangeRows.contains(where: { $0.collides }) else { return false }
         if renameMode == .copyToFolder {
             return copyDestination != nil
         }
@@ -151,18 +251,18 @@ final class AppViewModel: ObservableObject {
     }
 
     func runRename() async {
-        guard canRename else { return }
+        guard canRename, let range = renameRange else { return }
+        let rangeItems = Array(items[range.start...range.end])
         await MainActor.run {
             isRenaming = true
-            renameProgress = (0, items.count)
+            renameProgress = (0, rangeItems.count)
             notice = nil
         }
-        let snapshot = items
-        let proposals = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.proposedName) })
+        let proposals = Dictionary(uniqueKeysWithValues: rows.filter { $0.inRange }.map { ($0.id, $0.proposedName) })
         let mode = renameMode
         let destination = copyDestination
         let outcome = await Task.detached(priority: .userInitiated) {
-            RenameService.perform(items: snapshot, proposals: proposals, mode: mode, destination: destination) { done, total in
+            RenameService.perform(items: rangeItems, proposals: proposals, mode: mode, destination: destination) { done, total in
                 Task { @MainActor in
                     self.renameProgress = (done, total)
                 }
@@ -208,6 +308,9 @@ final class AppViewModel: ObservableObject {
         result = nil
         notice = nil
         lastRename = []
+        selection.removeAll()
+        inPointID = nil
+        outPointID = nil
         draggingID = nil
         dropTargetIndex = nil
         screen = .timeline

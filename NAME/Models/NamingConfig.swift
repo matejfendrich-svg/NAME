@@ -66,10 +66,12 @@ struct NamingConfig: Codable, Equatable {
     }
 
     /// Nový název souboru — přípona zůstává zachována, mění se jen název (§6.4).
+    /// Oprava bugu z reportu: při prázdném názvu se v náhledu zobrazoval ošklivý
+    /// výstup jako „25 -.JPG“ — proto se použije placeholder „Nazev“ (stejně jako sampleName).
     func proposedName(for item: PhotoItem, index: Int) -> String {
         let ext = item.fileExtension.isEmpty ? "" : ".\(item.fileExtension)"
         let num = numberString(for: index)
-        let base = sanitizedBaseName
+        let base = sanitizedBaseName.isEmpty ? L("config.sampleBase") : sanitizedBaseName
         switch position {
         case .numberFirst: return num + separator.rawValue + base + ext
         case .nameFirst: return base + separator.rawValue + num + ext

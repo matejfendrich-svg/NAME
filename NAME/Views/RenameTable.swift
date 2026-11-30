@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Tabulka přejmenování (§6.3); kolize jsou zvýrazněny červeně (jediná povolená barva).
+/// Tabulka přejmenování (§6.3); kolize jsou zvýrazněny červeně (jediná původně povolená barva),
+/// řádky mimo In/Out rozsah jsou ztlumené (nepřejmenují se).
 struct RenameTable: View {
     @ObservedObject var vm: AppViewModel
     @Environment(\.theme) private var theme
@@ -12,7 +13,7 @@ struct RenameTable: View {
                 .foregroundStyle(theme.textPrimary)
                 .padding(.bottom, 8)
 
-            if vm.rows.contains(where: { $0.collides }) {
+            if vm.rows.contains(where: { $0.inRange && $0.collides }) {
                 Text(L("table.collision"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(theme.danger)
@@ -47,6 +48,7 @@ struct RenameTable: View {
                     }
                     .padding(.vertical, 2)
                     .background(row.collides ? theme.danger.opacity(0.12) : Color.clear)
+                    .opacity(row.inRange ? 1 : 0.35)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

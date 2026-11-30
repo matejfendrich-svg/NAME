@@ -91,3 +91,17 @@ a uloží `NAME.app` jako artifact ke stažení.
 
 Další dokumentovaná rozhodnutí jsou přímo v komentářích v kódu (např. varianta oddělovače „spojovník“
 vychází jako `" - "`, aby odpovídala příkladu `01 - Vylet_Praha.jpg` ze specifikace).
+
+## Nové funkce (větev vibe/name-app-aaf646)
+
+- **Obrazovka Import** (první segment dole, Cmd+1): import fotek přetažením/tlačítkem, výběr fotek klikem,
+  přiřazení **barevné čáry (značky)** přes lištu nad výběrem, dvě zobrazení — klasická **mřížka** nebo
+  **nekonečná plocha** (fotky volně přetahovatelné v prostoru, pozice se drží v relaci).
+- **Timeline**: tlačítko **„Seskupit dle značky“** (fotky se seskupí podle barvy čáry vedle sebe),
+  **zoom posuvníkem** (0,5–2,5×, také Cmd+= / Cmd+-).
+- **Export jako timeline**: páska všech fotek s tlačítky **In/Out** — přejmenuje se jen úsek mezi nimi
+  (řádky mimo rozsah jsou v tabulce ztlumené), náhled i tabulka se aktualizují v reálném čase.
+- **Oprava bugu**: při prázdném názvu se v náhledu nezobrazuje „25 -.JPG“ (placeholder „Nazev"),
+  miniatury jsou oříznuté (`.clipped()`) a názvy už nepřekrývají náhledy.
+
+Pozn.: barevné značky jsou vědomá výjimka z černobílé palety specifikace (uživatel ji výslovně požaduje).

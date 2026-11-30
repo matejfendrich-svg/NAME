@@ -7,4 +7,6 @@ struct RenameRow: Identifiable, Equatable {
     let currentName: String
     let proposedName: String
     var collides: Bool
+    /// Leží řádek uvnitř aktuálního In/Out rozsahu na Exportu?
+    var inRange: Bool
 }

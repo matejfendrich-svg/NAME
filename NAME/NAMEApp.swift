@@ -11,16 +11,31 @@ struct NAMEApp: App {
         }
         .defaultSize(width: 980, height: 660)
         .commands {
-            // §4: Cmd+1 = Timeline, Cmd+2 = Export
+            // §4: Cmd+1/2/3 přepínají obrazovky Import / Timeline / Export
             CommandMenu(L("menu.screen")) {
+                Button(L("screen.import")) {
+                    viewModel.screen = .importPhotos
+                }
+                .keyboardShortcut("1", modifiers: .command)
                 Button(L("screen.timeline")) {
                     viewModel.screen = .timeline
                 }
-                .keyboardShortcut("1", modifiers: .command)
+                .keyboardShortcut("2", modifiers: .command)
                 Button(L("screen.export")) {
                     viewModel.screen = .export
                 }
-                .keyboardShortcut("2", modifiers: .command)
+                .keyboardShortcut("3", modifiers: .command)
+            }
+            // Zoom timeline a fotek (libovolné zvětšení/zmenšení)
+            CommandMenu(L("menu.zoom")) {
+                Button(L("zoom.in")) {
+                    viewModel.thumbnailScale = min(viewModel.thumbnailScale + 0.25, 2.5)
+                }
+                .keyboardShortcut("=", modifiers: .command)
+                Button(L("zoom.out")) {
+                    viewModel.thumbnailScale = max(viewModel.thumbnailScale - 0.25, 0.5)
+                }
+                .keyboardShortcut("-", modifiers: .command)
             }
         }
     }
