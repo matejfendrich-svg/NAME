@@ -1,0 +1,58 @@
+name: Release
+
+# Vytvoří GitHub Release s NAME-<verze>.zip:
+#  - automaticky při pushnutí tagu v*.*.*
+#  - nebo ručně: Actions → Release → Run workflow (input: version, např. v1.0.0)
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Verze pro release (např. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build NAME (Release, ad-hoc)
+        run: |
+          xcodebuild -project NAME.xcodeproj -scheme NAME -configuration Release \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual build
+      - name: Verify signature
+        run: codesign --verify --deep --strict build/DerivedData/Build/Products/Release/NAME.app
+      - name: Zip app
+        run: |
+          TAG="${{ github.event.inputs.version || github.ref_name }}"
+          VERSION="${TAG#v}"
+          echo "TAG=$TAG"
+          cd build/DerivedData/Build/Products/Release
+          ditto -c -k --keepParent NAME.app "../../../../NAME-${VERSION}.zip"
+      - name: Create GitHub Release
+        run: |
+          TAG="${{ github.event.inputs.version || github.ref_name }}"
+          VERSION="${TAG#v}"
+          cat > /tmp/notes.md <<NOTES_EOF
+          # NAME ${TAG}
+
+          Instalace jedním příkazem z Terminálu (macOS 13+):
+
+          \`\`\`bash
+          curl -fsSL https://raw.githubusercontent.com/matejfendrich-svg/NAME/vibe/name-app-aaf646/scripts/install.sh | bash
+          \`\`\`
+
+          Ad-hoc podepsaný build pro vlastní Mac. Pro distribuci ostatním notarizuj přes scripts/notarize.sh (Apple Developer ID).
+          NOTES_EOF
+          gh release create "$TAG" "NAME-${VERSION}.zip" \
+            --title "NAME ${TAG}" \
+            --notes-file /tmp/notes.md || gh release upload "$TAG" "NAME-${VERSION}.zip" --clobber
