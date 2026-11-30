@@ -48,7 +48,7 @@ jobs:
           Instalace jedním příkazem z Terminálu (macOS 13+):
 
           \`\`\`bash
-          curl -fsSL https://raw.githubusercontent.com/matejfendrich-svg/NAME/${TAG}/scripts/install.sh | bash
+          curl -fsSL https://raw.githubusercontent.com/matejfendrich-svg/NAME/vibe/name-app-aaf646/scripts/install.sh | bash
           \`\`\`
 
           Ad-hoc podepsaný build pro vlastní Mac. Pro distribuci ostatním notarizuj přes scripts/notarize.sh (Apple Developer ID).

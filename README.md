@@ -34,7 +34,7 @@ Otevři `NAME.xcodeproj` v Xcode 15+ a spusť target **NAME** (⌘R).
 ### Jedním příkazem z Terminálu (doporučeno, vydáno jako Release v1.0.0)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/matejfendrich-svg/NAME/v1.0.0/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/matejfendrich-svg/NAME/vibe/name-app-aaf646/scripts/install.sh | bash
 ```
 
 Skript stáhne `NAME-1.0.0.zip` (z GitHub Releases, případně z `dist/` v repozitáři), odstraní
