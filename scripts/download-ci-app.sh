@@ -20,9 +20,18 @@ if [ -z "$RUN_ID" ]; then
 fi
 
 echo "==> Stahuji artifact NAME.app z běhu $RUN_ID…"
-rm -rf build/ci
+rm -rf build/ci build/ci-raw
 mkdir -p build/ci
 gh run download "$RUN_ID" --repo "$REPO" -n NAME-app -D build/ci
+
+# Artifact se může stáhnout jako obsah bundlu (Contents/…) místo NAME.app — opravíme obal:
+if [ ! -d build/ci/NAME.app ] && [ -d build/ci/Contents ]; then
+    mv build/ci build/ci-raw
+    mkdir -p build/ci
+    mv build/ci-raw build/ci/NAME.app
+fi
+
+test -d build/ci/NAME.app || { echo "Chyba: artifact neobsahuje NAME.app"; exit 1; }
 
 # Odstranění karantény, aby šel ad-hoc podepsaný build spustit
 xattr -dr com.apple.quarantine build/ci/NAME.app 2>/dev/null || true
