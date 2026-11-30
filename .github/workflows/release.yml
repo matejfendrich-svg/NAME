@@ -35,10 +35,17 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#v}"
+          cat > /tmp/notes.md <<'NOTES_EOF'
+          # NAME ${TAG}
+
+          Instalace jedním příkazem z Terminálu (macOS 13+):
+
+          ```bash
+          curl -fsSL https://raw.githubusercontent.com/matejfendrich-svg/NAME/${TAG}/scripts/install.sh | bash
+          ```
+
+          Ad-hoc podepsaný build pro vlastní Mac. Pro distribuci ostatním notarizuj přes scripts/notarize.sh (Apple Developer ID).
+          NOTES_EOF
           gh release create "$TAG" "NAME-${VERSION}.zip" \
             --title "NAME ${TAG}" \
-            --notes "Instalace jedním příkazem z Terminálu:
-
-  curl -fsSL https://raw.githubusercontent.com/matejfendrich-svg/NAME/${TAG}/scripts/install.sh | bash
-
-Ad-hoc podepsaný build pro vlastní Mac. Pro distribuci ostatním notarizuj přes scripts/notarize.sh (Apple Developer ID)."
+            --notes-file /tmp/notes.md
