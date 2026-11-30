@@ -1,5 +1,7 @@
 # NAME
 
+[![version](https://img.shields.io/github/v/tag/matejfendrich-svg/NAME?label=verze)](https://github.com/matejfendrich-svg/NAME/releases/tag/v1.0.0)
+
 Pojmenováváč fotografií pro macOS — nativní SwiftUI aplikace, která hromadně přejmenovává
 fotografie na disku podle jejich pořadí na timeline (např. `01 - Vylet_Praha.jpg`, `02 - Vylet_Praha.jpg`).
  Fotografie se nikdy neupravují — mění se výhradně názvy souborů.
@@ -35,8 +37,9 @@ Otevři `NAME.xcodeproj` v Xcode 15+ a spusť target **NAME** (⌘R).
 curl -fsSL https://raw.githubusercontent.com/matejfendrich-svg/NAME/v1.0.0/scripts/install.sh | bash
 ```
 
-Skript stáhne `NAME-1.0.0.zip` z [GitHub Releases](https://github.com/matejfendrich-svg/NAME/releases),
-odstraní karanténu, ověří podpis a nainstaluje `NAME.app` do `/Applications`.
+Skript stáhne `NAME-1.0.0.zip` (z GitHub Releases, případně z `dist/` v repozitáři), odstraní
+karanténu, ověří podpis a nainstaluje `NAME.app` do `/Applications`.
+Aktuální vydání: tag [`v1.0.0`](https://github.com/matejfendrich-svg/NAME/releases/tag/v1.0.0).
 Jiná verze: `NAME_VERSION=v1.0.0 curl -fsSL ... | bash` (viz `scripts/install.sh`).
 
 ### Varianta A — bez Xcode (hotový build z CI)

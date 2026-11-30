@@ -8,15 +8,31 @@
 set -euo pipefail
 
 REPO="matejfendrich-svg/NAME"
+BRANCH="vibe/name-app-aaf646"
 VERSION="${NAME_VERSION:-v1.0.0}"
 ASSET="NAME-${VERSION#v}.zip"
-BASE="https://github.com/${REPO}/releases/download/${VERSION}"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 echo "==> Stahuji NAME ${VERSION} (${ASSET})…"
-curl -fsSL "${BASE}/${ASSET}" -o "${TMP}/NAME.zip"
+# 1) GitHub Releases (pokud release existuje), 2) fallback: dist/ v repozitáři na větvi
+CANDIDATES=(
+    "https://github.com/${REPO}/releases/download/${VERSION}/${ASSET}"
+    "https://raw.githubusercontent.com/${REPO}/${BRANCH}/dist/${ASSET}"
+)
+ok=""
+for url in "${CANDIDATES[@]}"; do
+    if curl -fsSL "$url" -o "${TMP}/NAME.zip"; then
+        ok="$url"
+        break
+    fi
+done
+if [ -z "$ok" ]; then
+    echo "Chyba: ${ASSET} se nepodařilo stáhnout (vyzkoušené URL: ${CANDIDATES[*]})"
+    exit 1
+fi
+echo "    staženo z: $ok"
 
 echo "==> Rozbaluji…"
 cd "$TMP"
